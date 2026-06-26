@@ -20,10 +20,10 @@ local Settings = {
 }
 
 ------------------------------------------------------------------------
--- [ ARKA PLAN FONKSİYONLARI / MEKANİKLER ]
+-- [ BACKGROUND FUNCTIONS / MECHANICS ]
 ------------------------------------------------------------------------
 
--- Dinamik Hız Yönetimi
+-- Dynamic Speed Management
 task.spawn(function()
     while true do
         task.wait(0.1)
@@ -44,7 +44,7 @@ task.spawn(function()
     end
 end)
 
--- Sonsuz Zıplama (Infinite Jump)
+-- Infinite Jump (Infinite Jump)
 game:GetService("UserInputService").JumpRequest:Connect(function()
     if Settings.InfiniteJump then
         pcall(function()
@@ -57,7 +57,7 @@ game:GetService("UserInputService").JumpRequest:Connect(function()
     end
 end)
 
--- Anti Ragdoll (Düşüp Bayılmayı Engelleme)
+-- Anti Ragdoll (Preventing Falling and Fainting)
 RunService.Stepped:Connect(function()
     if Settings.AntiRagdoll then
         pcall(function()
@@ -71,7 +71,7 @@ RunService.Stepped:Connect(function()
     end
 end)
 
--- Desync (Hitbox Kaydırma / Titreme)
+-- Desync (Hitbox Scrolling/Flicker)
 RunService.Heartbeat:Connect(function()
     if Settings.Desync then
         pcall(function()
@@ -87,7 +87,7 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
--- Auto Steal (Otomatik Çalma)
+-- Auto Steal (Auto steal)
 task.spawn(function()
     while true do
         task.wait(0.3)
@@ -112,7 +112,7 @@ task.spawn(function()
     end
 end)
 
--- Auto TP (Üsse Otomatik Işınlanma)
+-- Auto TP (Automatic Teleport to Base)
 task.spawn(function()
     while true do
         task.wait(0.5)
@@ -121,7 +121,7 @@ task.spawn(function()
                 local Character = LocalPlayer.Character
                 local Root = Character and Character:FindFirstChild("HumanoidRootPart")
                 
-                -- Oyundaki kendi üssünün veya teslim noktasının adını buraya yazabilirsin
+                -- You can write the name of your own base or delivery point in the game here
                 local Base = Workspace:FindFirstChild("DeliveryZone") or Workspace:FindFirstChild("Base")
                 if Root and Base then
                     Root.CFrame = Base.CFrame
