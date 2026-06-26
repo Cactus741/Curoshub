@@ -5,10 +5,10 @@ local LocalPlayer = Players.LocalPlayer
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
--- Pencere Oluşturma
+-- Window Creation
 local Window = OrionLib:MakeWindow({Name = "Curoshub | Steal a Brainrot", HidePremium = false, SaveConfig = true, ConfigFolder = "CuroshubConfig"})
 
--- Değişkenler ve Ayarlar (States)
+-- Variables and Settings (States)
 local Settings = {
     AutoSteal = false,
     InfiniteJump = false,
@@ -34,9 +34,8 @@ task.spawn(function()
                 if Settings.SpeedMode == "Normal" then
                     Humanoid.WalkSpeed = 16
                 elseif Settings.SpeedMode == "Carry" then
-                    Humanoid.WalkSpeed = 26 -- Taşırken yakalanmamak için ideal hız
+                    Humanoid.WalkSpeed = 26 
                 elseif Settings.SpeedMode == "Lagger" then
-                    -- Sürekli git-gel yaparak başkalarında kasıyormuş hissi verir
                     Humanoid.WalkSpeed = 150
                 end
             end
@@ -44,7 +43,7 @@ task.spawn(function()
     end
 end)
 
--- Infinite Jump (Infinite Jump)
+-- Infinite Jump
 game:GetService("UserInputService").JumpRequest:Connect(function()
     if Settings.InfiniteJump then
         pcall(function()
@@ -57,7 +56,7 @@ game:GetService("UserInputService").JumpRequest:Connect(function()
     end
 end)
 
--- Anti Ragdoll (Preventing Falling and Fainting)
+-- Anti Ragdoll
 RunService.Stepped:Connect(function()
     if Settings.AntiRagdoll then
         pcall(function()
@@ -71,7 +70,7 @@ RunService.Stepped:Connect(function()
     end
 end)
 
--- Desync (Hitbox Scrolling/Flicker)
+-- Desync
 RunService.Heartbeat:Connect(function()
     if Settings.Desync then
         pcall(function()
@@ -87,7 +86,7 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
--- Auto Steal (Auto steal)
+-- Auto Steal
 task.spawn(function()
     while true do
         task.wait(0.3)
@@ -96,11 +95,9 @@ task.spawn(function()
                 local Character = LocalPlayer.Character
                 local Root = Character and Character:FindFirstChild("HumanoidRootPart")
                 
-                -- NOT: Oyunun içindeki 'Brainrot' eşyasının yolunu buraya göre güncelleyebilirsin.
-                -- Aşağıdaki kod haritada "Brainrot" isimli bir parça arar ve ona otomatik dokunur.
                 for _, obj in pairs(Workspace:GetDescendants()) do
                     if obj.Name == "Brainrot" and obj:IsA("BasePart") then
-                        if Root and (Root.Position - obj.Position).Magnitude < 50 then -- Yakınındaysa çal
+                        if Root and (Root.Position - obj.Position).Magnitude < 50 then 
                             firetouchinterest(Root, obj, 0)
                             task.wait(0.1)
                             firetouchinterest(Root, obj, 1)
@@ -112,7 +109,7 @@ task.spawn(function()
     end
 end)
 
--- Auto TP (Automatic Teleport to Base)
+-- Auto TP
 task.spawn(function()
     while true do
         task.wait(0.5)
@@ -121,7 +118,6 @@ task.spawn(function()
                 local Character = LocalPlayer.Character
                 local Root = Character and Character:FindFirstChild("HumanoidRootPart")
                 
-                -- You can write the name of your own base or delivery point in the game here
                 local Base = Workspace:FindFirstChild("DeliveryZone") or Workspace:FindFirstChild("Base")
                 if Root and Base then
                     Root.CFrame = Base.CFrame
@@ -131,11 +127,9 @@ task.spawn(function()
     end
 end)
 
--- Drop Mekanizması
+-- Drop Mechanism
 local function DropItem()
     pcall(function()
-        -- Oyunun eşya bırakmak için kullandığı RemoteEvent'i tetikler
-        -- Genelde ReplicatedStorage içinde olur. Örnek:
         local DropEvent = game:GetService("ReplicatedStorage"):FindFirstChild("DropItem", true) or game:GetService("ReplicatedStorage"):FindFirstChild("Drop", true)
         if DropEvent and DropEvent:IsA("RemoteEvent") then
             DropEvent:FireServer()
@@ -144,67 +138,66 @@ local function DropItem()
 end
 
 ------------------------------------------------------------------------
--- [ ARAYÜZ (UI) SEKMELERİ VE MENÜLER ]
+-- [ USER INTERFACE (UI) TABS AND MENUS ]
 ------------------------------------------------------------------------
 
--- Main Sekmesi (Ana Özellikler)
-local MainTab = Window:NewTab({Name = "Ana Özellikler", Icon = "rbxassetid://4483345998"})
+-- Main Tab
+local MainTab = Window:NewTab({Name = "Main Features", Icon = "rbxassetid://4483345998"})
 
 MainTab:AddToggle({
-    Name = "Auto Steal (Otomatik Çal)",
+    Name = "Auto Steal",
     Default = false,
     Callback = function(Value) Settings.AutoSteal = Value end
 })
 
 MainTab:AddToggle({
-    Name = "Auto TP (Üsse Işınlan)",
+    Name = "Auto TP to Base",
     Default = false,
     Callback = function(Value) Settings.AutoTP = Value end
 })
 
 MainTab:AddButton({
-    Name = "Drop Item (Eşyayı Bırak)",
+    Name = "Drop Item",
     Callback = function() DropItem() end
 })
 
--- Movement Sekmesi (Hız ve Zıplama)
-local MoveTab = Window:NewTab({Name = "Hareket / Hız", Icon = "rbxassetid://4483345998"})
+-- Movement Tab
+local MoveTab = Window:NewTab({Name = "Movement & Speed", Icon = "rbxassetid://4483345998"})
 
 MoveTab:AddDropdown({
-    Name = "Hız Modu Seçimi",
+    Name = "Speed Mode",
     Default = "Normal",
     Options = {"Normal", "Carry", "Lagger"},
     Callback = function(Value) Settings.SpeedMode = Value end
 })
 
 MoveTab:AddToggle({
-    Name = "Infinite Jump (Sonsuz Zıplama)",
+    Name = "Infinite Jump",
     Default = false,
     Callback = function(Value) Settings.InfiniteJump = Value end
 })
 
 MoveTab:AddToggle({
-    Name = "Anti Ragdoll (Bayılmama)",
+    Name = "Anti Ragdoll",
     Default = false,
     Callback = function(Value) Settings.AntiRagdoll = Value end
 })
 
--- Combat Sekmesi (Savaş / Desync)
-local CombatTab = Window:NewTab({Name = "Savaş / Exploit", Icon = "rbxassetid://4483345998"})
+-- Combat Tab
+local CombatTab = Window:NewTab({Name = "Combat & Exploit", Icon = "rbxassetid://4483345998"})
 
 CombatTab:AddToggle({
-    Name = "Desync (Hitbox Kaydırıcı)",
+    Name = "Desync (Hitbox Shifter)",
     Default = false,
     Callback = function(Value) Settings.Desync = Value end
 })
 
--- Başlangıç Bildirimi
+-- Notification
 OrionLib:MakeNotification({
-    Name = "Curoshub Aktif!",
-    Content = "Steal a Brainrot scripti başarıyla yüklendi.",
+    Name = "Curoshub Active!",
+    Content = "Steal a Brainrot script has been loaded successfully.",
     Image = "rbxassetid://4483345998",
     Time = 5
 })
 
 OrionLib:Init()
-
