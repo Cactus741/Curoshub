@@ -1,1 +1,320 @@
-https://raw.githubusercontent.com/MachoHUB/DUEL/refs/heads/MachoHUB/BestDuel
+-- Crosshub - HIZ + DUEL (SON HALÄ° - HATASIZ)
+
+local part = script.Parent
+local players = game:GetService("Players")
+local userInputService = game:GetService("UserInputService")
+local tweenService = game:GetService("TweenService")
+
+local settings = {
+    normalSpeed = 50,
+    carrySpeed = 100,
+    laggerSpeed = 2,
+    jumpPower = 150,
+    laggerRadius = 30,
+    laggerDuration = 5,
+    laggerCooldown = 10,
+    carrySpeedDuration = 8,
+    carrySpeedCooldown = 15,
+    duelRange = 30,
+    duelDuration = 10,
+}
+
+local speedMode = "normal"
+local carryCooldown = 0
+local laggerCooldown = 0
+local laggerActive = false
+local carryActive = false
+local duels = {}
+local dragonPlayers = {}
+
+part.Size = Vector3.new(5, 5, 5)
+part.Anchored = true
+part.Material = Enum.Material.Neon
+part.Transparency = 0.1
+part.BrickColor = BrickColor.new("Bright blue")
+
+local clickDetector = Instance.new("ClickDetector")
+clickDetector.Parent = part
+clickDetector.MaxActivationDistance = 100
+
+local billboard = Instance.new("BillboardGui")
+billboard.Parent = part
+billboard.Size = UDim2.new(7, 0, 2, 0)
+billboard.StudsOffset = Vector3.new(0, 3, 0)
+billboard.AlwaysOnTop = true
+
+local textLabel = Instance.new("TextLabel")
+textLabel.Parent = billboard
+textLabel.Size = UDim2.new(1, 0, 1, 0)
+textLabel.BackgroundTransparency = 1
+textLabel.Text = "DRAGON HUB"
+textLabel.TextColor3 = Color3.new(0.5, 0.8, 1)
+textLabel.TextScaled = true
+textLabel.Font = Enum.Font.FredokaOne
+textLabel.TextStrokeTransparency = 0.2
+
+local function setNormalSpeed(player)
+    if player == nil then return end
+    if player.Character == nil then return end
+    local humanoid = player.Character:FindFirstChild("Humanoid")
+    if humanoid == nil then return end
+    humanoid.WalkSpeed = settings.normalSpeed
+    humanoid.JumpPower = settings.jumpPower
+end
+
+local function setCarrySpeed(player)
+    if player == nil then return false end
+    if player.Character == nil then return false end
+    local humanoid = player.Character:FindFirstChild("Humanoid")
+    if humanoid == nil then return false end
+    if tick() - carryCooldown < settings.carrySpeedCooldown then return false end
+    carryActive = true
+    carryCooldown = tick()
+    humanoid.WalkSpeed = settings.carrySpeed
+    humanoid.JumpPower = settings.jumpPower * 2
+    wait(settings.carrySpeedDuration)
+    if carryActive then
+        carryActive = false
+        if player.Character then
+            local hum = player.Character:FindFirstChild("Humanoid")
+            if hum then
+                hum.WalkSpeed = settings.normalSpeed
+                hum.JumpPower = settings.jumpPower
+            end
+        end
+    end
+    return true
+end
+
+local function activateLagger(player)
+    if player == nil then return false end
+    if player.Character == nil then return false end
+    local humanoid = player.Character:FindFirstChild("Humanoid")
+    if humanoid == nil then return false end
+    if tick() - laggerCooldown < settings.laggerCooldown then return false end
+    laggerActive = true
+    laggerCooldown = tick()
+    humanoid.WalkSpeed = settings.normalSpeed
+    local rootPart = player.Character:FindFirstChild("HumanoidRootPart")
+    if rootPart == nil then return false end
+    for _, otherPlayer in pairs(players:GetPlayers()) do
+        if otherPlayer ~= player then
+            local otherChar = otherPlayer.Character
+            if otherChar then
+                local otherRoot = otherChar:FindFirstChild("HumanoidRootPart")
+                local otherHumanoid = otherChar:FindFirstChild("Humanoid")
+                if otherRoot and otherHumanoid then
+                    local distance = (rootPart.Position - otherRoot.Position).Magnitude
+                    if distance <= settings.laggerRadius then
+                        otherHumanoid.WalkSpeed = settings.laggerSpeed
+                        otherHumanoid.JumpPower = 10
+                    end
+                end
+            end
+        end
+    end
+    wait(settings.laggerDuration)
+    if laggerActive then
+        laggerActive = false
+        for _, otherPlayer in pairs(players:GetPlayers()) do
+            if otherPlayer ~= player then
+                local otherChar = otherPlayer.Character
+                if otherChar then
+                    local otherHumanoid = otherChar:FindFirstChild("Humanoid")
+                    if otherHumanoid then
+                        otherHumanoid.WalkSpeed = 16
+                        otherHumanoid.JumpPower = 50
+                    end
+                end
+            end
+        end
+    end
+    return true
+end
+
+local function changeSpeedMode(player, mode)
+    if player == nil then return end
+    if player.Character == nil then return end
+    local humanoid = player.Character:FindFirstChild("Humanoid")
+    if humanoid == nil then return end
+    speedMode = mode
+    if mode == "normal" then
+        setNormalSpeed(player)
+        part.BrickColor = BrickColor.new("Bright blue")
+        textLabel.Text = "NORMAL HIZ"
+    elseif mode == "carry" then
+        if setCarrySpeed(player) then
+            part.BrickColor = BrickColor.new("Bright yellow")
+            textLabel.Text = "CARRY SPEED"
+        end
+    elseif mode == "lagger" then
+        if activateLagger(player) then
+            part.BrickColor = BrickColor.new("Bright red")
+            textLabel.Text = "LAGGER AKTIF"
+        end
+    end
+end
+
+local function becomeDragon(player)
+    if player == nil then return end
+    if player.Character == nil then return end
+    local humanoid = player.Character:FindFirstChild("Humanoid")
+    if humanoid == nil then return end
+    humanoid.WalkSpeed = settings.normalSpeed * 1.5
+    humanoid.JumpPower = settings.jumpPower * 2
+    humanoid.MaxHealth = 200
+    for _, part in pairs(player.Character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.BrickColor = BrickColor.new("Bright red")
+            part.Material = Enum.Material.Neon
+        end
+    end
+    dragonPlayers[player.Name] = true
+end
+
+local function endDuel(winner, loser)
+    duels[winner.Name] = nil
+    duels[loser.Name] = nil
+    becomeDragon(winner)
+    if loser.Character then
+        local hum = loser.Character:FindFirstChild("Humanoid")
+        if hum then
+            hum:TakeDamage(50)
+        end
+    end
+end
+
+local function startDuel(player1, player2)
+    if duels[player1.Name] or duels[player2.Name] then return false end
+    duels[player1.Name] = player2.Name
+    duels[player2.Name] = player1.Name
+    local startTime = tick()
+    local duelActive = true
+    coroutine.wrap(function()
+        while duelActive and tick() - startTime < settings.duelDuration do
+            if players:FindFirstChild(player1.Name) == nil or players:FindFirstChild(player2.Name) == nil then
+                duelActive = false
+                break
+            end
+            local char1 = player1.Character
+            local char2 = player2.Character
+            if char1 and char2 then
+                local hum1 = char1:FindFirstChild("Humanoid")
+                local hum2 = char2:FindFirstChild("Humanoid")
+                if hum1 and hum2 then
+                    if hum1.Health <= 0 then
+                        duelActive = false
+                        endDuel(player2, player1)
+                        break
+                    elseif hum2.Health <= 0 then
+                        duelActive = false
+                        endDuel(player1, player2)
+                        break
+                    end
+                end
+            end
+            wait(0.5)
+        end
+        if duelActive then
+            local char1 = player1.Character
+            local char2 = player2.Character
+            if char1 and char2 then
+                local hum1 = char1:FindFirstChild("Humanoid")
+                local hum2 = char2:FindFirstChild("Humanoid")
+                if hum1 and hum2 then
+                    if hum1.Health > hum2.Health then
+                        endDuel(player1, player2)
+                    elseif hum2.Health > hum1.Health then
+                        endDuel(player2, player1)
+                    end
+                end
+            end
+        end
+        duels[player1.Name] = nil
+        duels[player2.Name] = nil
+    end)()
+    return true
+end
+
+clickDetector.MouseClick:Connect(function(player)
+    if player == nil then return end
+    if player:IsA("Player") == false then return end
+    if speedMode == "normal" then
+        changeSpeedMode(player, "carry")
+    elseif speedMode == "carry" then
+        changeSpeedMode(player, "lagger")
+    else
+        changeSpeedMode(player, "normal")
+    end
+    local nearestPlayer = nil
+    local nearestDistance = math.huge
+    local character = player.Character
+    if character then
+        local rootPart = character:FindFirstChild("HumanoidRootPart")
+        if rootPart then
+            for _, otherPlayer in pairs(players:GetPlayers()) do
+                if otherPlayer ~= player then
+                    local otherChar = otherPlayer.Character
+                    if otherChar then
+                        local otherRoot = otherChar:FindFirstChild("HumanoidRootPart")
+                        if otherRoot then
+                            local distance = (rootPart.Position - otherRoot.Position).Magnitude
+                            if distance < nearestDistance and distance <= settings.duelRange then
+                                nearestDistance = distance
+                                nearestPlayer = otherPlayer
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if nearestPlayer then
+        startDuel(player, nearestPlayer)
+    end
+end)
+
+coroutine.wrap(function()
+    while true do
+        part.CFrame = part.CFrame * CFrame.Angles(0, math.rad(3), 0)
+        wait(0.03)
+    end
+end)()
+
+coroutine.wrap(function()
+    while true do
+        local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out)
+        local goal = {Position = part.Position + Vector3.new(0, 4, 0)}
+        local tween = tweenService:Create(part, tweenInfo, goal)
+        tween:Play()
+        tween.Completed:Wait()
+        local goal2 = {Position = part.Position - Vector3.new(0, 4, 0)}
+        local tween2 = tweenService:Create(part, tweenInfo, goal2)
+        tween2:Play()
+        tween2.Completed:Wait()
+    end
+end)()
+
+userInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.One then
+        for _, player in pairs(players:GetPlayers()) do
+            changeSpeedMode(player, "normal")
+        end
+    elseif input.KeyCode == Enum.KeyCode.Two then
+        for _, player in pairs(players:GetPlayers()) do
+            changeSpeedMode(player, "carry")
+        end
+    elseif input.KeyCode == Enum.KeyCode.Three then
+        for _, player in pairs(players:GetPlayers()) do
+            changeSpeedMode(player, "lagger")
+        end
+    elseif input.KeyCode == Enum.KeyCode.Four then
+        for _, player in pairs(players:GetPlayers()) do
+            becomeDragon(player)
+        end
+    end
+end)
+
+print("DRAGON HUB AKTIF!")
+print("Tuslar: 1=Normal, 2=Carry, 3=Lagger, 4=Dragon")
